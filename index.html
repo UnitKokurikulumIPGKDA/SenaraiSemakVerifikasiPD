@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soal Selidik Pensyarah — IPGM</title>
+<style>
+  :root { --primary:#2563eb; --bg:#f8fafc; --surface:#fff;
+          --border:#e2e8f0; --text:#1e293b; --muted:#64748b; --ok:#059669; --err:#dc2626; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:system-ui,'Segoe UI',sans-serif; background:var(--bg);
+         color:var(--text); line-height:1.6; padding:2rem 1rem; }
+  .container { max-width:900px; margin:0 auto; background:var(--surface);
+               border:1px solid var(--border); border-radius:12px;
+               padding:2rem; box-shadow:0 4px 12px rgba(0,0,0,.06); }
+  h1 { font-size:1.45rem; color:var(--primary); margin-bottom:.4rem; }
+  .sub { color:var(--muted); font-size:.9rem; margin-bottom:1.5rem; }
+  .tab-container { display:flex; gap:.6rem; margin-bottom:1.5rem; flex-wrap:wrap; }
+  .tab-btn { padding:.7rem 1.4rem; border-radius:8px; font-weight:600; cursor:pointer;
+             border:1px solid var(--border); background:var(--surface); color:var(--muted);
+             transition:all .2s; font-size:.9rem; }
+  .tab-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .form-group { margin-bottom:1.2rem; }
+  label { display:block; font-weight:600; font-size:.92rem; margin-bottom:.35rem; }
+  .req { color:var(--err); }
+  input[type=text] { width:100%; padding:.7rem; border:1px solid var(--border);
+                     border-radius:8px; background:var(--bg); color:var(--text);
+                     font-family:inherit; font-size:.95rem; }
+  input:focus { outline:none; border-color:var(--primary); }
+  .soalan-card { background:var(--bg); border:1px solid var(--border);
+                 border-radius:8px; padding:1rem; margin-bottom:1rem; }
+  .soalan-card .no { font-weight:700; color:var(--primary); margin-bottom:.3rem; }
+  .soalan-card .q { font-weight:600; margin-bottom:.6rem; font-size:.92rem; }
+  .radio-row { display:flex; flex-direction:column; gap:.35rem; margin-bottom:.6rem; }
+  .radio-row label { font-weight:400; font-size:.88rem; display:flex;
+                     gap:.5rem; align-items:flex-start; cursor:pointer; }
+  .radio-row input[type=radio] { margin-top:.25rem; }
+  .bukti-row { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap;
+               border-top:1px dashed var(--border); padding-top:.6rem; margin-top:.4rem; }
+  .bukti-row input[type=file] { flex:1; min-width:180px; padding:.5rem;
+                                 background:var(--surface); border:1px solid var(--border);
+                                 border-radius:6px; font-size:.85rem; }
+  .bukti-row .status-bukti { font-size:.78rem; color:var(--muted); }
+  .btn { padding:.85rem 1.6rem; border:none; border-radius:8px; font-weight:600;
+         cursor:pointer; font-size:.95rem; transition:all .2s; }
+  .btn-primary { background:var(--primary); color:#fff; }
+  .btn-primary:hover { background:#1d4ed8; }
+  .btn-primary:disabled { opacity:.6; cursor:not-allowed; }
+  .toast { position:fixed; bottom:20px; left:20px; padding:.9rem 1.3rem;
+           border-radius:8px; color:#fff; font-weight:600; box-shadow:0 4px 12px rgba(0,0,0,.2);
+           transform:translateX(-120%); opacity:0; transition:all .4s; z-index:9999; }
+  .toast.show { transform:translateX(0); opacity:1; }
+  .toast.success { background:var(--ok); }
+  .toast.error { background:var(--err); }
+  .status { margin-top:1rem; padding:.8rem; border-radius:8px; font-size:.88rem; display:none; }
+  .status.ok { background:#d1fae5; color:#065f46; display:block; }
+  .status.err { background:#fee2e2; color:#b91c1c; display:block; }
+  .progress { font-size:.85rem; color:var(--muted); margin-top:.5rem; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Soal Selidik Pensyarah — IPGM</h1>
+  <p class="sub">Sila pilih fasa, jawab semua soalan, dan muat naik bukti yang berkaitan.</p>
+
+  <div class="tab-container">
+    <button class="tab-btn active" id="btnTab1" onclick="tukarFasa(1)">Fasa 1: Perancangan (31 Soalan)</button>
+    <button class="tab-btn" id="btnTab2" onclick="tukarFasa(2)">Fasa 2: Selepas Moderasi (16 Soalan)</button>
+  </div>
+
+  <form id="borang">
+    <div class="form-group">
+      <label>Nama Pensyarah <span class="req">*</span></label>
+      <input type="text" id="namaPensyarah" required placeholder="Cth: Dr. Ahmad Hakimi">
+    </div>
+    <div class="form-group">
+      <label>Jabatan</label>
+      <input type="text" id="jabatan" placeholder="Cth: Jabatan Pengajian Melayu">
+    </div>
+    <div class="form-group">
+      <label>Kod Kursus <span class="req">*</span></label>
+      <input type="text" id="kodKursus" required placeholder="Cth: BMMB3013" style="text-transform:uppercase;">
+    </div>
+    <div class="form-group">
+      <label>Nama Kursus</label>
+      <input type="text" id="namaKursus" placeholder="Cth: Kesusasteraan Melayu">
+    </div>
+
+    <hr style="margin:1.5rem 0; border:none; border-top:1px solid var(--border);">
+
+    <div id="senaraiSoalan"></div>
+
+    <button type="submit" class="btn btn-primary" id="btnHantar" style="width:100%; margin-top:1rem;">
+      Hantar Jawapan & Bukti
+    </button>
+    <div class="progress" id="progressBox" style="display:none;"></div>
+    <div class="status" id="statusBox"></div>
+  </form>
+</div>
+
+<div id="toastBox" class="toast"></div>
+
+<script>
+// ============================================================
+// KONFIGURASI — URL API ANDA
+// ============================================================
+const API_URL = 'https://script.google.com/macros/s/AKfycbwfjdRF5_X9Yy4kZlxFkDGosPy0qiVXJ_7_nmoWSnfyP0uaGTne-YJD-D4qZ6EiIWFaxA/exec';
+
+// ============================================================
+// SOALAN FASA 1 (31 Soalan)
+// ============================================================
+const SOALAN_FASA1 = [
+  { id: 'f1_s1', teks: 'Adakah pensyarah menerima arahan tentang pelaksanaan PB daripada KJA / JK Kecemerlangan Akademik / KU / Penyelaras PB?', opsi: ['Menerima arahan yang sangat jelas tentang pelaksanaan PB','Menerima arahan yang jelas tentang pelaksanaan PB','Menerima arahan yang agak jelas tentang pelaksanaan PB','Menerima arahan yang kurang jelas tentang pelaksanaan PB','Tidak menerima arahan tentang pelaksanaan PB'], wajibBukti: true },
+  { id: 'f1_s2', teks: 'Adakah pensyarah menggunakan MK yang terkini?', opsi: ['Ya','Tidak'], wajibBukti: true },
+  { id: 'f1_s3', teks: 'Adakah Jadual Spesifikasi Tugasan (JST) disediakan dengan sempurna?', opsi: ['JST disediakan mengikut format yang ditetapkan sepenuhnya.','JST yang disediakan kurang menepati format yang ditetapkan.','JST yang disediakan tidak menepati format yang ditetapkan.','Tidak menyediakan JST.'], wajibBukti: true },
+  { id: 'f1_s4', teks: 'Adakah tempoh pelaksanaan PB selaras dengan MK?', opsi: ['Pengiraan dan penetapan tempoh pelaksanaan PB adalah selaras dengan MK terkini.','Pengiraan dan penetapan tempoh pelaksanaan PB tidak mengikut formula yang betul.','Kesilapan pengiraan dan penetapan tempoh pelaksanaan PB kerana mengambil kira cuti semester semasa.','Kesilapan pengiraan dan penetapan tempoh pelaksanaan PB kerana mengambil kira cuti hari Ahad/Jumaat.'], wajibBukti: false },
+  { id: 'f1_s5', teks: 'Adakah penetapan tempoh menjawab soalan PB telah mengambil kira jenis soalan dan anggaran peruntukan masa BPP terkini?', opsi: ['YA','TIDAK'], wajibBukti: false },
+  { id: 'f1_s6', teks: 'Adakah Jam Pembelajaran Pelajar (JPP) sejajar dengan pemetaan Hasil Pembelajaran Kursus (HPK) dalam MK?', opsi: ['YA','Tidak'], wajibBukti: false },
+  { id: 'f1_s7', teks: 'Adakah Hasil Pembelajaran Kursus (HPK) sejajar dengan pemetaan hasil pembelajaran program (HPP/HP) dan pentaksiran dalam MK?', opsi: ['YA','TIDAK'], wajibBukti: false },
+  { id: 'f1_s8', teks: 'Adakah Objektif PB menepati HPK yang ditetapkan dalam MK?', opsi: ['Objektif PB menepati HPK yang telah ditetapkan dalam MK.','Objektif PB sukar diukur.','Objektif PB sukar dicapai.','Objektif PB adalah tidak relevan.','Objektif PB tidak mencatat had masa.','Objektif PB disalin semula daripada HPK.','Objektif PB yang dinyatakan adalah terlalu umum.','Objektif PB tidak menepati aras domain yang tercatat dalam HPK.'], wajibBukti: true },
+  { id: 'f1_s9', teks: 'Adakah wajaran markah tugasan selaras dengan wajaran yang ditetapkan dalam MK?', opsi: ['Wajaran markah tugasan adalah selaras dengan wajaran yang ditetapkan dalam MK.','Wajaran markah adalah berbeza dengan wajaran yang ditetapkan dalam MK.','Wajaran markah tidak diasingkan mengikut HPP/HP (satu HPK yang menilai lebih dari satu HPP/HP).'], wajibBukti: false },
+  { id: 'f1_s10', teks: 'Adakah aspek/kriteria penilaian dinyatakan dengan jelas untuk mentaksir tugasan yang diberikan?', opsi: ['Aspek/ Kriteria penilaian dinyatakan dengan jelas untuk mentaksir tugasan yang diberikan.','Aspek/Kriteria penilaian dinyatakan secara umum.','Aspek/Kriteria penilaian yang dinyatakan tidak selaras dengan rubrik pemarkahan.','Aspek/Kriteria penilaian yang dinyatakan tidak sejajar dengan domain pembelajaran/ hasil pembelajaran/ kemahiran insaniah.'], wajibBukti: false },
+  { id: 'f1_s11', teks: 'Adakah elemen rangsangan/stimulus yang digunakan dalam tugasan PB adalah sesuai?', opsi: ['Rangsangan/stimulus yang digunakan adalah sangat sesuai dengan soalan tugasan PB.','Rangsangan/ stimulus tidak berfungsi.','Rangsangan/ stimulus tidak jelas dan mengelirukan.','Rangsangan/stimulus tidak sesuai dengan soalan tugasan PB.','Rangsangan/stimulus tidak disediakan bagi soalan tugasan PB.','Tidak Berkenaan'], wajibBukti: false },
+  { id: 'f1_s12', teks: 'Adakah elemen rangsangan/stimulus yang digunakan dalam tugasan PB adalah terkini?', opsi: ['Elemen rangsangan/stimulus yang digunakan adalah terkini (kurang dari 5 tahun).','Elemen rangsangan/stimulus yang digunakan adalah lama (melebihi dari 5 tahun).','Tidak Berkenaan'], wajibBukti: false },
+  { id: 'f1_s13', teks: 'Adakah aras soalan tugasan PB menepati dengan keperluan HPK yang dinyatakan dalam MK?', opsi: ['Aras soalan tugasan PB menepati dengan keperluan HPK yang dinyatakan dalam MK.','Penggunaan dua kata kerja eksplisit dalam satu soalan tugasan PB.','Penggunaan kata kerja eksplisit yang tidak menepati dengan aras soalan tugasan PB.','Aras soalan tugasan PB adalah rendah berbanding keperluan HPK yang dinyatakan dalam MK.','Aras soalan tugasan PB adalah tinggi berbanding keperluan HPK yang dinyatakan dalam MK.'], wajibBukti: false },
+  { id: 'f1_s14', teks: 'Adakah soalan tugasan mempunyai Arahan Pelaksanaan yang jelas?', opsi: ['Secara keseluruhan arahan pelaksanaan tugasan dinyatakan dengan jelas.','Secara keseluruhan arahan pelaksanaan tugasan tidak jelas/ mengelirukan.'], wajibBukti: false },
+  { id: 'f1_s15', teks: 'Adakah amaran plagiat dinyatakan dalam arahan pelaksanaan soalan tugasan?', opsi: ['Amaran plagiat dinyatakan dengan jelas.','Amaran plagiat tidak dinyatakan.'], wajibBukti: false },
+  { id: 'f1_s16', teks: 'Adakah format penulisan sumber rujukan dinyatakan dalam arahan pelaksanaan soalan tugasan?', opsi: ['Arahan penulisan sumber rujukan mengikut format terkini dinyatakan dengan jelas.','Tiada arahan penulisan sumber rujukan mengikut format terkini dinyatakan.'], wajibBukti: false },
+  { id: 'f1_s17', teks: 'Adakah garis panduan/cara menghantar tugasan PB dinyatakan dalam arahan pelaksanaan soalan tugasan?', opsi: ['Garis panduan/cara menghantar tugasan PB dinyatakan dengan jelas.','Tiada garis panduan/cara menghantar tugasan PB dinyatakan dengan jelas.','Garis panduan/cara menghantar tugasan PB yang dinyatakan adalah kurang jelas/ mengelirukan'], wajibBukti: false },
+  { id: 'f1_s18', teks: 'Adakah Soalan tugasan mempunyai unsur KPPB (The Big Idea, EQ, 6C, 3E & 3R)?', opsi: ['Ya','Tidak'], wajibBukti: false },
+  { id: 'f1_s19', teks: 'Adakah tugasan yang disediakan mencapai KBAT seperti yang dinyatakan dalam HPK (C3 dan ke atas)?', opsi: ['Ya','Tidak'], wajibBukti: false },
+  { id: 'f1_s20', teks: 'Adakah domain kognitif yang dinyatakan dalam HPK diuji dalam tugasan?', opsi: ['Ya','Tidak','Tidak Berkenaan'], wajibBukti: false },
+  { id: 'f1_s21', teks: 'Adakah domain afektif yang dinyatakan dalam HPK diuji dalam tugasan?', opsi: ['Ya','Tidak','Tidak Berkenaan'], wajibBukti: false },
+  { id: 'f1_s22', teks: 'Adakah domain psikomotor yang dinyatakan dalam HPK diuji dalam tugasan?', opsi: ['Ya','Tidak','Tidak Berkenaan'], wajibBukti: false },
+  { id: 'f1_s23', teks: 'Adakah kemahiran insaniah yang dinyatakan dalam HPK diuji dalam tugasan?', opsi: ['Ya','Tidak','Tidak Berkenaan'], wajibBukti: false },
+  { id: 'f1_s24', teks: 'Adakah soalan tugasan telah disemak oleh Pakar Bidang (SME) menggunakan Borang Senarai Semak SME?', opsi: ['Ya','Tidak'], wajibBukti: true },
+  { id: 'f1_s25', teks: 'Adakah Ketua Jabatan telah menandatangani Borang Laporan Pelaksanaan Pembentangan dan Pemurnian PB?', opsi: ['Ya','Tidak'], wajibBukti: true },
+  { id: 'f1_s26', teks: 'Adakah Rubrik pemarkahan holistik/analitik yang disediakan selari dengan JST dan soalan tugasan?', opsi: ['Rubrik pemarkahan holistik / analitik yang disediakan adalah selari dengan JST dan soalan tugasan.','Julat skor yang disediakan tidak tepat.','Wajaran markah tidak selari dengan MK.','Bullet library tidak digunakan dalam deskriptor.','Pembahagian markah tidak selari dengan HPP/HP.','Kesalahan dalam melabel tahap rubrik pemarkahan.','Elemen KPPB tidak dijelmakan dalam rubrik pemarkahan.','Aspek/Kriteria penilaian JST tidak selari dengan rubrik pemarkahan.'], wajibBukti: true },
+  { id: 'f1_s27', teks: 'Adakah skema pemarkahan/rubrik yang disediakan dengan kriteria/deskriptor dapat mengukur domain kognitif?', opsi: ['Kriteria/deskriptor dapat menilai aras domain kognitif dengan tepat.','Tidak Berkenaan.','Kriteria/deskriptor terlalu umum.','Kriteria/deskriptor tidak disediakan.','Kriteria/deskriptor tidak menjurus kepada soalan tugasan PB.','Kriteria/deskriptor tidak menilai aras domain kognitif dengan tepat.'], wajibBukti: false },
+  { id: 'f1_s28', teks: 'Adakah skema pemarkahan/rubrik yang disediakan dengan kriteria/deskriptor dapat mengukur domain psikomotor?', opsi: ['Kriteria/deskriptor dapat menilai aras domain psikomotor dengan tepat.','Tidak Berkenaan.','Kriteria/deskriptor terlalu umum.','Kriteria/deskriptor tidak disediakan.','Kriteria/deskriptor tidak menjurus kepada soalan tugasan PB.','Kriteria/deskriptor tidak menilai aras domain psikomotor dengan tepat.'], wajibBukti: false },
+  { id: 'f1_s29', teks: 'Adakah skema pemarkahan/rubrik yang disediakan dengan kriteria/deskriptor dapat mengukur domain afektif?', opsi: ['Kriteria/deskriptor dapat menilai aras domain afektif dengan tepat.','Tidak Berkenaan.','Kriteria/deskriptor terlalu umum.','Kriteria/deskriptor tidak disediakan.','Kriteria/deskriptor tidak menjurus kepada soalan tugasan PB.','Kriteria/deskriptor tidak menilai aras domain afektif dengan tepat.'], wajibBukti: false },
+  { id: 'f1_s30', teks: 'Adakah skema pemarkahan/rubrik yang disediakan dengan kriteria/deskriptor dapat mengukur Kemahiran insaniah?', opsi: ['Kriteria/deskriptor dapat menilai aras kemahiran insaniah dengan tepat.','Tidak Berkenaan.','Kriteria/deskriptor terlalu umum.','Kriteria/deskriptor tidak disediakan.','Kriteria/deskriptor tidak menjurus kepada soalan tugasan PB.','Kriteria/deskriptor tidak menilai aras kemahiran insaniah dengan tepat.'], wajibBukti: false },
+  { id: 'f1_s31', teks: 'Adakah skema pemarkahan/rubrik yang disediakan dengan kriteria/deskriptor dapat mengukur Value Based Education (VBE)?', opsi: ['Kriteria/deskriptor dapat menilai aras kemahiran insaniah dengan tepat.','Tidak Berkenaan.','Kriteria/deskriptor terlalu umum.','Kriteria/deskriptor tidak disediakan.','Kriteria/deskriptor tidak menjurus kepada soalan tugasan PB.','Kriteria/deskriptor tidak menilai aras kemahiran insaniah dengan tepat.'], wajibBukti: false }
+];
+
+// ============================================================
+// SOALAN FASA 2 (16 Soalan)
+// ============================================================
+const SOALAN_FASA2 = [
+  { id: 'f2_s1', teks: 'Adakah pelajar menerima arahan tentang pentaksiran berterusan (PB) daripada pensyarah.', opsi: ['Ya','Tidak'], wajibBukti: true },
+  { id: 'f2_s2', teks: 'Adakah pemilihan sampel dan penyelarasan skema pemarkahan dan rubrik telah dilaksanakan? (sekiranya 2 atau lebih pemeriksa).', opsi: ['Telah dilaksanakan.','Tidak dilaksanakan.','Tidak berkenaan (hanya seorang pemeriksa).'], wajibBukti: true },
+  { id: 'f2_s3', teks: 'Adakah tugasan PB disemak oleh pensyarah berdasarkan skema pemarkahan dan rubrik yang disediakan?', opsi: ['YA','TIDAK'], wajibBukti: true },
+  { id: 'f2_s4', teks: 'Adakah pemeriksa memberi maklum balas dalam hasil tugasan pelajar?', opsi: ['Memberi maklum balas yang konstruktif dalam hasil tugasan pelajar.','Maklum balas diberikan pada beberapa muka surat sahaja.','Tiada maklum balas pada hasil tugasan pelajar.','Memberi maklum balas yang tidak konstruktif','Maklum balas tidak menepati rubrik pemarkahan.','Memberi maklum balas yang terlalu ringkas secara berulang kali.'], wajibBukti: true },
+  { id: 'f2_s5', teks: 'Adakah terdapat bukti pemeriksa memberi maklum balas kepada pelajar secara individu/kumpulan?', opsi: ['Terdapat tandatangan pelajar pada ruang/borang yang disediakan sebagai bukti pelajar menerima maklum balas daripada pemeriksa.','Tiada bukti pemeriksa memberi maklum balas kepada pelajar.'], wajibBukti: true },
+  { id: 'f2_s6', teks: 'Adakah Borang Rekod Penyelarasan Markah Pentaksiran Berterusan (BRPMPB) sebelum pemeriksaan diisi dengan lengkap?', opsi: ['YA','Tidak','Tidak Berkenaan'], wajibBukti: true },
+  { id: 'f2_s7', teks: 'Adakah pemilihan sampel hasil tugasan mengikut bilangan pemeriksa yang ditetapkan dalam BPP IPGM terkini?', opsi: ['Pemilihan sampel hasil tugasan adalah mengikut bilangan pemeriksa seperti yang ditetapkan dalam BPP IPGM yang terkini.','Tidak memilih sampel hasil tugasan dari setiap pemeriksa.','Tidak Berkenaan'], wajibBukti: true },
+  { id: 'f2_s8', teks: 'Adakah pemeriksa menggunakan warna pen yang BETUL semasa proses moderasi markah PB dilaksanakan?', opsi: ['Ya','Tidak','Tidak Berkenaan'], wajibBukti: true },
+  { id: 'f2_s9', teks: 'Adakah Ketua Pemeriksa mengisi markah sampel dalam Borang Moderasi (LAM-PT-04-02) selepas tamat proses moderasi?', opsi: ['Borang Moderasi Pentaksiran Berterusan telah diisi dengan lengkap.','Tidak mengisi markah sampel dalam Borang Moderasi Pentaksiran Berterusan.','Borang Moderasi Pentaksiran Berterusan tidak diisi dengan lengkap.','Borang Moderasi Pentaksiran Berterusan telah diisi dengan lengkap. Pemindahan markah dalam Borang LAM-PT-04-02 tidak tepat.','Tidak Berkenaan.'], wajibBukti: true },
+  { id: 'f2_s10', teks: 'Adakah KP telah memilih 9 tugasan (3 tinggi, 3 sederhana, 3 rendah) ATAU 1 sampel/pemeriksa sekiranya >9 pemeriksa?', opsi: ['Ketua Pemeriksa telah memilih sampel tugasan seperti ketetapan dalam BPP terkini.','Pemilihan bilangan tugasan adalah tidak tepat.','Sampel yang dipilih tidak mewakili semua pemeriksa/Ketua Pemeriksa.'], wajibBukti: true },
+  { id: 'f2_s11', teks: 'Adakah markah persetujuan skrip amat cemerlang dinyatakan dengan jelas?', opsi: ['Markah persetujuan skrip amat cemerlang dinyatakan dengan jelas di muka hadapan dengan menggunakan pen hijau.','Markah persetujuan bagi skrip amat cemerlang tidak dinyatakan dengan jelas.','Tidak berkenaan.'], wajibBukti: true },
+  { id: 'f2_s12', teks: 'Adakah Borang Markah PB (LAM-PT-04-01) diisi lengkap dan tepat oleh KP/pemeriksa dan disemak oleh KJA?', opsi: ['Borang LAM-PT-04-01 telah diisi oleh KP/pemeriksa dan disahkan oleh KJA.','Borang LAM-PT-04-01 telah diisi oleh KP/pemeriksa tetapi tidak disahkan oleh KJA.','Borang LAM-PT-04-01 tiada pembahagian HPP/HP mengikut MK.','Markah dalam Borang LAM-PT-04-01 tidak diisi kepada satu tempat perpuluhan.'], wajibBukti: true },
+  { id: 'f2_s13', teks: 'Adakah Borang Moderasi (LAM-PT-04-02) diisi oleh panel moderasi dan disahkan oleh Ketua Pemeriksa?', opsi: ['Borang Moderasi (LAM-PT-04-02) telah diisi oleh panel moderasi dan disahkan oleh Ketua Pemeriksa.','Panel Moderasi tidak mengisi Borang Moderasi (LAM-PT-04-02).','Tidak Berkenaan.'], wajibBukti: true },
+  { id: 'f2_s14', teks: 'Adakah pemeriksa memberi justifikasi dalam Borang Laporan Panel Pemeriksa PB (LAM PT-04-03) bagi taburan markah PB?', opsi: ['Ya','Tidak'], wajibBukti: true },
+  { id: 'f2_s15', teks: 'Adakah Borang Laporan Kes Gagal/Amat Cemerlang (LAM-PT-04-04) diisi oleh pemeriksa dan disahkan oleh KP?', opsi: ['Borang LAM-PT-04-04 telah diisi oleh pemeriksa dan disahkan oleh KP.','Borang LAM-PT-04-04 telah diisi oleh pemeriksa tetapi tidak disahkan oleh KP.','Borang LAM-PT-04-04 tidak disediakan.','Tidak berkenaan.'], wajibBukti: true },
+  { id: 'f2_s16', teks: 'Adakah taburan markah PB merentasi tiga gred dan dua kategori gred (Cth: A, A- dan B) dan tidak terlalu pencong?', opsi: ['Ya','Tidak'], wajibBukti: true }
+];
+
+// ============================================================
+// STATE & TAB
+// ============================================================
+let fasaAktif = 1;
+let senaraiSoalanAktif = SOALAN_FASA1;
+
+function tukarFasa(fasa) {
+  fasaAktif = fasa;
+  senaraiSoalanAktif = (fasa === 1) ? SOALAN_FASA1 : SOALAN_FASA2;
+  document.getElementById('btnTab1').classList.toggle('active', fasa === 1);
+  document.getElementById('btnTab2').classList.toggle('active', fasa === 2);
+  janaBorang();
+}
+
+// ============================================================
+// JANA BORANG
+// ============================================================
+function janaBorang() {
+  const container = document.getElementById('senaraiSoalan');
+  container.innerHTML = '';
+
+  senaraiSoalanAktif.forEach((s, idx) => {
+    const card = document.createElement('div');
+    card.className = 'soalan-card';
+
+    let opsiHtml = '<div class="radio-row">';
+    s.opsi.forEach(opt => {
+      opsiHtml += `
+        <label>
+          <input type="radio" name="soalan_${s.id}" value="${escapeHtml(opt)}" required>
+          <span>${escapeHtml(opt)}</span>
+        </label>`;
+    });
+    opsiHtml += '</div>';
+
+    card.innerHTML = `
+      <div class="no">Soalan ${idx + 1}</div>
+      <div class="q">${escapeHtml(s.teks)}</div>
+      ${opsiHtml}
+      <div class="bukti-row">
+        <input type="file" id="bukti_${s.id}" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx">
+        <span class="status-bukti">${s.wajibBukti ? 'Bukti digalakkan' : 'Pilihan'}</span>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// ============================================================
+// BACA FAIL BASE64
+// ============================================================
+function bacaFailBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// ============================================================
+// HANTAR BORANG
+// ============================================================
+document.getElementById('borang').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('btnHantar');
+  const statusBox = document.getElementById('statusBox');
+  const progressBox = document.getElementById('progressBox');
+  statusBox.className = 'status';
+  statusBox.style.display = 'none';
+
+  const jawapanArr = [];
+  const failArr = [];
+
+  for (const s of senaraiSoalanAktif) {
+    const dipilih = document.querySelector(`input[name="soalan_${s.id}"]:checked`);
+    const nilai = dipilih ? dipilih.value : '';
+    const failInput = document.getElementById('bukti_' + s.id);
+    const fail = failInput.files[0];
+
+    if (!nilai) {
+      showToast('Sila jawab semua soalan. Belum dijawab: Soalan ' + (senaraiSoalanAktif.indexOf(s) + 1), 'error');
+      return;
+    }
+
+    let base64 = '', nama = '', jenis = '';
+    if (fail) {
+      if (fail.size > 5 * 1024 * 1024) {
+        showToast(`Fail "${fail.name}" melebihi 5MB. Sila mampatkan dahulu.`, 'error');
+        return;
+      }
+      base64 = await bacaFailBase64(fail);
+      nama = fail.name;
+      jenis = fail.type;
+    }
+
+    jawapanArr.push({ soalanId: s.id, soalan: s.teks, jawapan: nilai, adaBukti: !!fail });
+    if (fail) failArr.push({ soalanId: s.id, nama, jenis, data: base64 });
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Menghantar...';
+  progressBox.style.display = 'block';
+
+  try {
+    progressBox.textContent = 'Langkah 1/2: Mencipta rekod...';
+    const payloadMula = {
+      action: 'mula',
+      fasa: fasaAktif === 1 ? 'Fasa 1' : 'Fasa 2',
+      namaPensyarah: document.getElementById('namaPensyarah').value.trim(),
+      jabatan: document.getElementById('jabatan').value.trim(),
+      kodKursus: document.getElementById('kodKursus').value.trim().toUpperCase(),
+      namaKursus: document.getElementById('namaKursus').value.trim(),
+      jawapan: JSON.stringify(jawapanArr)
+    };
+
+    const resMula = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payloadMula)
+    });
+    const hasilMula = await resMula.json();
+    if (hasilMula.status !== 'ok') throw new Error(hasilMula.mesej);
+
+    const { barisRekod, subFolderId, subFolderUrl } = hasilMula;
+
+    if (failArr.length > 0) {
+      for (let i = 0; i < failArr.length; i++) {
+        const f = failArr[i];
+        progressBox.textContent = `Langkah 2/2: Memuat naik bukti ${i + 1}/${failArr.length} (${f.soalanId})...`;
+
+        const payloadBukti = {
+          action: 'hantarBukti',
+          barisRekod, subFolderId,
+          soalanId: f.soalanId,
+          fileName: f.nama, fileType: f.jenis, fileBase64: f.data
+        };
+
+        const resBukti = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payloadBukti)
+        });
+        const hasilBukti = await resBukti.json();
+        if (hasilBukti.status !== 'ok') throw new Error('Gagal muat naik bukti ' + f.soalanId + ': ' + hasilBukti.mesej);
+      }
+    }
+
+    statusBox.className = 'status ok';
+    statusBox.innerHTML = `✅ Semua jawapan dan ${failArr.length} fail bukti berjaya dihantar.<br>
+      📁 Folder bukti: <a href="${subFolderUrl}" target="_blank">${subFolderUrl}</a>`;
+    progressBox.style.display = 'none';
+    showToast('Berjaya dihantar!', 'success');
+    document.getElementById('borang').reset();
+  } catch (err) {
+    statusBox.className = 'status err';
+    statusBox.textContent = '❌ ' + err.message;
+    progressBox.style.display = 'none';
+    showToast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Hantar Jawapan & Bukti';
+  }
+});
+
+// ============================================================
+// UTILITI
+// ============================================================
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+function showToast(msg, type) {
+  const t = document.getElementById('toastBox');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  setTimeout(() => t.classList.add('show'), 10);
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+// Jalankan
+janaBorang();
+</script>
+</body>
+</html>
